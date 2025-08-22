@@ -139,6 +139,7 @@ const handleNotification = function (typeoferror, msg) {
 
     setTimeout(() => {
       notificationArea.classList.add('hidden');
+      notificationArea.classList.remove(typeoferror);
     }, 3000);
   }, 500);
 };
@@ -168,6 +169,30 @@ const currencyFormatter = function (value, curr, locale) {
     style: 'currency',
     currency: curr,
   }).format(value);
+};
+
+//logout time
+
+let timer;
+
+const logout = function () {
+  let time = 600;
+  const click = function () {
+    let min = String(Math.trunc(time / 60)).padStart(2, 0);
+    let sec = String(time % 60).padStart(2, 0);
+    labelTimer.textContent = `${min} : ${sec}`;
+
+    if (time === 0) {
+      clearInterval(timer);
+      containerApp.style.opacity = 0;
+    }
+
+    time--;
+  };
+  click();
+
+  const timer = setInterval(click, 1000);
+  return timer;
 };
 
 //display
@@ -249,7 +274,7 @@ const calcSummary = function (currentaccount) {
     .reduce((acc, cur) => acc + cur, 0);
 
   labelSumOut.textContent = `${currencyFormatter(
-    expense,
+    Math.abs(expense),
     currentaccount.currency,
     currentaccount.locale
   )}`;
@@ -267,7 +292,6 @@ const calcSummary = function (currentaccount) {
 };
 
 //login
-
 btnLogin.addEventListener('click', function (e) {
   e.preventDefault();
 
@@ -312,6 +336,8 @@ btnLogin.addEventListener('click', function (e) {
 
     //style
     containerApp.style.opacity = 100;
+    if (timer) clearInterval(timer);
+    timer = logout();
   }
 });
 
@@ -326,7 +352,7 @@ btnTransfer.addEventListener('click', function (e) {
   if (
     transferAmount < balance &&
     transferAmount > 0 &&
-    recieverAcc.uname !== currentaccount.uname
+    recieverAcc?.uname !== currentaccount.uname
   ) {
     currentaccount.movements.push(Number(`-${transferAmount}`));
     currentaccount.movementsDates.push(new Date().toISOString());
@@ -337,6 +363,8 @@ btnTransfer.addEventListener('click', function (e) {
     inputTransferTo.value = '';
 
     handleNotification('success', 'Money  Transferred Successfully !');
+    clearInterval(timer);
+    timer = logout();
 
     //functions call
     displayMovements(currentaccount);
@@ -384,6 +412,8 @@ btnLoan.addEventListener('click', function (e) {
     );
 
     handleNotification('success', 'Loan Sanctioned Successfully !');
+    clearInterval(timer);
+    timer = logout();
   } else {
     inputLoanAmount.value === '' || inputLoanAmount.value < 0
       ? handleNotification('error', 'Please Fill the loan amount')
